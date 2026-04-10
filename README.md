@@ -1,22 +1,29 @@
-# Detecting Suspicious Account Activity in Active Directory Logs
+# Enterprise Active Directory Security Lab
 
 ## Overview
-This project simulates identity-based attack activity in a Windows Active Directory environment and demonstrates how authentication logs can be analyzed to identify suspicious behavior.
 
-Controlled attack scenarios were generated, including unauthorized account creation, privilege escalation, and repeated failed login attempts. Windows Security Event logs were collected and analyzed to identify patterns consistent with potential attacker activity.
+This project simulates an enterprise Windows domain environment and demonstrates how identity infrastructure can be administered and monitored for suspicious activity.
 
-The goal of this lab was to develop practical experience investigating authentication telemetry.
+A multi-server lab was built using Windows Server 2022 Active Directory, DNS, and SMB file services to replicate centralized identity and access management workflows. Role-based access control (RBAC) was implemented using organizational units and security groups, and Group Policy was used to automate resource access across domain users.
+
+Controlled attack scenarios were generated, including privilege escalation, abnormal account creation, repeated failed login attempts, and unauthorized file access. Windows Security Event logs were analyzed to identify authentication anomalies and permission changes indicative of potential attacker activity.
+
+The goal of this lab was to develop practical experience administering identity infrastructure while investigating security-relevant telemetry.
 
 ---
 
 ## Skills Demonstrated
 
+- Active Directory administration
+- RBAC design using security groups
+- Group Policy configuration and deployment
+- identity lifecycle management
 - Windows Security Event log analysis
-- detection of suspicious authentication patterns
-- investigation of privilege escalation activity
-- threat simulation methodology
-- log triage and anomaly identification
-- documentation of investigative findings
+- detection of suspicious authentication behavior
+- privilege escalation investigation
+- file access auditing
+- enterprise troubleshooting methodology
+- documentation of operational procedures
 
 ---
 
@@ -24,86 +31,113 @@ The goal of this lab was to develop practical experience investigating authentic
 
 | Component | Technology |
 |----------|------------|
-| Domain Controller | Windows Server (Active Directory) |
-| Analysis System | Windows 10 VM |
+| Domain Controller | Windows Server 2022 (Active Directory, DNS) |
+| File Server | Windows Server 2022 (SMB shares, NTFS permissions) |
+| Domain Workstation | Windows 10 |
 | Virtualization | VirtualBox |
+| Identity Platform | Active Directory Domain Services |
 | Log Source | Windows Security Event Logs |
-| Analysis Tool | Excel |
-| Attack Simulation | Manual account creation, privilege modification, failed logins |
+| Analysis Tool | Event Viewer, Excel |
+| Attack Simulation | manual account creation, privilege modification, failed logins, file access activity |
 
 ---
 
 ## Lab Architecture
-Attacker Simulation VM
+WS01 (Domain Workstation)
 |
-
-Active Directory Domain Controller
+Active Directory Domain (DC01)
 |
-
+File Server (FS01)
+|
 Windows Security Logs
 |
+Event Analysis
 
-Export EVTX → Parse → Analyze in Excel
 
+---
+
+## Infrastructure Configuration
+
+The domain environment was configured to simulate enterprise identity infrastructure:
+
+- created structured OU hierarchy for user and group organization
+- implemented RBAC using security groups for HR, Finance, IT, and Public resource access
+- deployed Group Policy to automatically map network drives based on group membership
+- configured SMB file shares with NTFS permissions aligned to least privilege principles
+- joined Windows workstation to domain to simulate real user authentication workflows
+- implemented file system auditing to log access to sensitive resources
+
+### Example Access Model
+
+| Resource | Access Group |
+|---------|--------------|
+| Public Share | Domain Users |
+| HR Share | HR Access |
+| Finance Share | Finance Access |
+| IT Share | IT Privileged Access |
 
 ---
 
 ## Threat Simulation
 
-To generate realistic security telemetry, suspicious identity behaviors were simulated:
+To generate realistic identity telemetry, common attack patterns were simulated:
 
 - bulk user account creation
 - privilege escalation via group membership modification
 - repeated failed authentication attempts
-- creation of accounts outside expected provisioning workflow
-- sequential account naming patterns
+- account lockout events
+- unauthorized file access attempts
+- abnormal changes to group privileges
 
-Example simulated attacker accounts:
-attacker21
-attacker22
-attacker23
-attacker24
+### Example simulated attacker accounts
+
+attacker21,
+attacker22,
+attacker23,
+attacker24,
 attacker25
 
-
-These behaviors are commonly associated with persistence and privilege escalation activity.
+These behaviors are commonly associated with persistence and privilege escalation techniques.
 
 ---
 
 ## Data Collection
 
-Windows Security logs were exported from Event Viewer in `.evtx` format and structured into an analysis dataset.
+Windows Security logs were analyzed using Event Viewer and exported for structured review.
 
 ### Key Event IDs Investigated
 
 | Event ID | Description | Security Significance |
 |---------|-------------|----------------------|
-| 4720 | User account created | Potential persistence mechanism |
-| 4728 | Member added to security-enabled group | Possible privilege escalation |
-| 4625 | Failed login attempt | Possible brute force activity |
-| 4732 | User added to privileged local group | Elevated permissions assigned |
-| 4672 | Special privileges assigned to logon | Administrative logon indicator |
+| 4624 | Successful logon | authentication tracking |
+| 4625 | Failed logon attempt | possible brute force activity |
+| 4659 | Delete attempt | potential data tampering |
+| 4663 | Object access | file interaction monitoring |
+| 4720 | User account created | persistence mechanism |
+| 4728 | Member added to privileged group | privilege escalation indicator |
+| 4740 | Account locked out | suspicious authentication activity |
 
 ---
 
 ## Analysis Methodology
 
-Logs were evaluated for anomalies based on:
+Logs were reviewed to identify anomalies based on:
 
-- high frequency account creation events within short time intervals
-- accounts created with sequential naming conventions
+- abnormal volume of account creation events
+- sequential account naming patterns
 - privilege changes occurring shortly after account creation
 - repeated failed authentication attempts
-- activity inconsistent with normal administrative workflows
+- unauthorized access attempts to restricted file shares
+- file modification activity inconsistent with assigned roles
 
 ### Example suspicious activity pattern
 
 | Timestamp | Event ID | Username | Event Type | Risk Indicator |
 |----------|----------|---------|-----------|---------------|
-| 4/6/2026 16:01 | 4720 | attacker25 | Account Created | bulk provisioning |
-| 4/6/2026 16:01 | 4720 | attacker24 | Account Created | bulk provisioning |
-| 4/6/2026 16:01 | 4720 | attacker23 | Account Created | bulk provisioning |
+| 4/6/2026 16:01 | 4720 | attacker25 | Account Created | abnormal provisioning |
 | 4/6/2026 15:58 | 4728 | test123 | Privilege Escalation | unauthorized group modification |
+| 4/6/2026 15:45 | 4625 | jsmith | Failed Logon | repeated authentication failure |
+| 4/6/2026 15:50 | 4663 | jsmith | File Access | unauthorized resource interaction |
 
 ---
 
@@ -111,37 +145,39 @@ Logs were evaluated for anomalies based on:
 
 Analysis identified patterns consistent with suspicious identity activity:
 
-- burst of account creation events within a narrow timeframe
-- accounts granted elevated privileges shortly after creation
-- naming conventions inconsistent with enterprise standards
-- privilege escalation events lacking corresponding change documentation
+- burst of account creation events within short time intervals
+- privilege escalation events lacking change justification
+- repeated failed logins indicative of password guessing activity
+- unauthorized file interaction attempts outside assigned access roles
+- naming conventions inconsistent with enterprise provisioning standards
 
-These patterns may indicate attempts to establish persistence or escalate privileges.
+These patterns may indicate attempts to establish persistence or escalate privileges within a domain environment.
 
 ---
 
 ## Security Insights
 
-Authentication logs provide valuable visibility into identity-based attack techniques.
+Identity infrastructure provides valuable telemetry for detecting attacker behavior.
 
-Even simple log analysis workflows can detect:
+Analysis of authentication and authorization logs can reveal:
 
-- anomalous account provisioning
-- suspicious privilege escalation
-- brute-force login attempts
-- attacker naming conventions
+- anomalous account provisioning activity
+- suspicious privilege escalation attempts
+- brute-force login behavior
+- unauthorized access to sensitive resources
 
-These indicators are commonly used in SIEM detection rules.
+These indicators are commonly used when developing SIEM detection rules and investigating identity-related alerts.
 
 ---
 
 ## Limitations
 
-This lab used Excel rather than a SIEM platform, limiting:
+This lab used native Windows logging tools and Excel rather than a full SIEM platform, limiting:
 
-- automated alert generation
-- correlation across multiple hosts
+- automated alerting workflows
+- cross-host correlation capabilities
 - integration with threat intelligence feeds
+- real-time detection capabilities
 
 ---
 
@@ -149,12 +185,12 @@ This lab used Excel rather than a SIEM platform, limiting:
 
 Potential enhancements:
 
-- ingest logs into Splunk 
-- create automated detection queries
-- enrich logs with additional context
-- correlate identity events with network activity
-- develop dashboards to visualize suspicious trends
-- map activity to MITRE ATT&CK techniques
+- ingest logs into Splunk or Elastic
+- correlate identity events with network telemetry
+- automate detection queries using PowerShell
+- integrate Suricata alerts for cross-layer analysis
+- build dashboards to visualize suspicious behavior patterns
+- map detection logic to MITRE ATT&CK techniques
 
 ---
 
@@ -166,11 +202,10 @@ Potential enhancements:
 | T1098 | Account Manipulation |
 | T1078 | Valid Accounts |
 | T1110 | Brute Force |
+| T1070 | Indicator Removal |
 
 ---
 
 ## Project Outcome
 
-This project demonstrates how authentication telemetry can be analyzed to identify suspicious activity within an Active Directory environment. The lab replicates investigative workflows commonly performed when reviewing identity-related alerts.
-
----
+This project demonstrates how enterprise identity infrastructure can be administered and monitored for suspicious activity. The lab replicates common system administration and security analysis workflows performed when investigating authentication-related alerts.
